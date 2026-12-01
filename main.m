@@ -205,7 +205,7 @@ static const NSUInteger kHexLimit = 64 * 1024;
 @implementation WQFileDisplay
 @end
 
-static NSString *wq_file_hex_dump(NSData *data, BOOL truncated)
+static NSString *shadow_ios_hex_dump(NSData *data, BOOL truncated)
 {
     NSUInteger len = MIN(data.length, kHexLimit);
     const uint8_t *b = data.bytes;
@@ -378,7 +378,7 @@ static UIImage *wq_downsampled_image(NSString *path, NSData *head, NSDictionary 
     if (probe) CFRelease(probe);
     if (!picture) return nil;
     NSData *all = wq_read(path, (NSUInteger)kImageReadLimit + 1, NULL);
-    NSDictionary *after = wq_file_version(path);
+    NSDictionary *after = shadow_ios_version(path);
     if (!all || all.length > (NSUInteger)kImageReadLimit || !after || ![after isEqualToDictionary:version]) return nil;
     CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)all, NULL);
     if (!source) return nil;
@@ -400,9 +400,9 @@ static UIImage *wq_downsampled_image(NSString *path, NSData *head, NSDictionary 
         NSString *error = nil;
         struct stat st;
         BOOL exists = wq_stat(path, &st);
-        NSDictionary *__unused before = wq_file_version(path);
+        NSDictionary *__unused before = shadow_ios_version(path);
         NSData *data = wq_read(path, kViewLimit + 1, &error);
-        NSDictionary *version = wq_file_version(path);
+        NSDictionary *version = shadow_ios_version(path);
         if (data && (!before || !version || ![before isEqualToDictionary:version])) {
             data = nil;
             error = version ? @"The file changed while it was being read. Open it again."
@@ -442,7 +442,9 @@ static UIImage *wq_downsampled_image(NSString *path, NSData *head, NSDictionary 
                 if (!display.image) {
                     NSString *text = [[NSString alloc] initWithData:view encoding:NSUTF8StringEncoding];
                     if (text && ![text containsString:@"\0"]) display.text = text;
-                    else display.hexText = wq_file_hex_dump(view, display.truncated);
+                    else display.hexText =shadow_ios_hex_dump(view, display.truncated);
+                    
+                   
                 }
             }
         }
@@ -4120,7 +4122,7 @@ static NSString *wq_free_name_in(NSString *dir, NSString *name, NSMutableSet<NSS
         NSMutableDictionary<NSString *, NSDictionary *> *conflicts = [NSMutableDictionary new];
         for (NSString *source in sources) {
             NSString *destination = [dir stringByAppendingPathComponent:source.lastPathComponent];
-            conflicts[source] = wq_file_version(destination);
+            conflicts[source] = shadow_ios_version(destination);
         }
         dispatch_async(dispatch_get_main_queue(), ^{
             if (!conflicts.count) { [self importFiles:sources into:dir replacing:nil]; return; }
